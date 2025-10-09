@@ -1,0 +1,160 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  EMPLOYER
+  EMPLOYEE
+}
+
+model User {
+  id                String  @id @default(uuid())
+  fullName          String
+  email             String  @unique
+  password          String
+  role              Role    @default(EMPLOYEE)
+  isVerified        Boolean @default(false)
+  verificationToken String?
+
+  // Employee relation (One user can be an employee)
+  employee Employee?
+
+  // Employer relation (If user is an employer)
+  employer Employer?
+
+  // Invitations sent by this employer
+  invitations Invitation[]
+
+  employerProjects Project[] @relation(name: "EmployerProjects")
+  employeeProjects Project[] @relation(name: "EmployeeProjects")
+  Admin            Admin?
+}
+
+model Employer {
+  id          String     @id @default(uuid())
+  companyName String
+  companyLogo String?
+  user        User       @relation(fields: [userId], references: [id])
+  balance     Float      @default(0) // Store balance
+  payments    Payment[]
+  userId      String     @unique // Foreign key to User
+  employees   Employee[] // This line connects Employer → Employee
+}
+
+model Employee {
+  id       String  @id @default(uuid())
+  user     User    @relation(fields: [userId], references: [id])
+  userId   String  @unique // Foreign key to User
+  isActive Boolean @default(true)
+
+  position        String
+  workPeriod      String @default("Not specified")
+  companyName     String @default("Unknown Company")
+  supervisorName  String @default("Unknown Supervisor")
+  leaves          Int    @default(0)
+  benefits        String @default("None")
+  wages           Float  @default(0.0)
+  wagesPerDay     Float  @default(0.0)
+  balance         Float  @default(0.0)
+  roleDesignation String @default("Employee")
+  email           String
+  name            String
+
+  // Employer relationship
+  employerId String
+  employer   Employer @relation(fields: [employerId], references: [id])
+
+  //NEW FEATURES
+  nin         String? // National ID
+  utilityBill String? // Utility bill (File path or URL)
+  doc1        String? // Extra verification document
+  doc2        String? // Extra verification document
+  doc3        String? // Extra verification document
+  phoneNumber String? // Employee phone number
+  bankAccount String? // Employee account number
+  bankName    String? // Employee bank name
+  bankBranch  String? // Employee bank name
+  bankCode    String? // Employee bank name
+}
+
+model Invitation {
+  id         String   @id @default(uuid())
+  email      String   @unique
+  name       String
+  employerId String // Who sent the invite
+  token      String   @unique
+  expiresAt  DateTime @default(now())
+  createdAt  DateTime @default(now())
+
+  // Employee details included in the invite
+
+  workPeriod      String  @default("Not specified")
+  companyLogo     String?
+  companyName     String  @default("Unknown Company")
+  supervisorName  String  @default("Unknown Supervisor")
+  leaves          Int     @default(0)
+  benefits        String  @default("None")
+  wages           Float   @default(0.0)
+  wagesPerDay     Float   @default(0.0)
+  balance         Float   @default(0.0)
+  roleDesignation String  @default("Employee")
+
+  // Employer relation
+  employer User @relation(fields: [employerId], references: [id], onDelete: Cascade)
+}
+
+model Project {
+  id           String   @id @default(uuid())
+  name         String
+  details      String
+  timeInterval String
+  employerId   String
+  employeeId   String?
+  progress     String   @default("Not Started")
+  completed    Boolean  @default(false)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  employer User  @relation(fields: [employerId], references: [id], name: "EmployerProjects")
+  employee User? @relation(fields: [employeeId], references: [id], name: "EmployeeProjects")
+}
+
+model Payment {
+  id            String   @id @default(uuid())
+  amount        Float
+  status        String   @default("pending") // pending, approved, declined
+  declineReason String
+  employerId    String
+  employer      Employer @relation(fields: [employerId], references: [id])
+  createdAt     DateTime @default(now())
+  Admin         Admin?   @relation(fields: [adminId], references: [id])
+  adminId       String?
+}
+
+model Admin {
+  id       String    @id @default(uuid())
+  user     User      @relation(fields: [userId], references: [id])
+  balance  Float     @default(0) // Store balance
+  payments Payment[]
+
+  userId String @unique // Foreign key to User
+}
+
+
+
+model DemoRequest {
+  id        String   @id @default(uuid())
+  fullName  String
+  company   String
+  email     String
+  phone     String
+  message   String?
+  status    String   @default("pending") // pending | contacted | dismissed
+  createdAt DateTime @default(now())
+}

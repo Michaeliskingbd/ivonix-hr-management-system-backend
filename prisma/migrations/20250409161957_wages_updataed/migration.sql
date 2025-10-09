@@ -1,0 +1,2 @@
+-- AlterTable
+ALTER TABLE "Employee" ADD COLUMN     "wagesPerDay" DOUBLE PRECISION NOT NULL DEFAULT 0.0;
